@@ -1,4 +1,5 @@
-# Portal de Processamento
+# Portal de Processamento - Consulta de Tickets Virtua
+
 ## Visão Geral
 
 Este projeto foi transformado de um sistema de monitoramento de insucesso de discador para uma plataforma de consulta de status de solicitações da plataforma **Virtua**. O portal agora permite acompanhar tickets de diferentes carteiras de forma centralizada e eficiente.
