@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Upload, RefreshCw, Ticket, User, Calendar } from 'lucide-react';
+import { Clock, Upload, RefreshCw, Ticket, Calendar } from 'lucide-react';
 import { StatusImportacao, MovimentacaoBase, TicketVirtua } from '../../types';
 
 interface RecentActivityProps {
@@ -43,13 +43,28 @@ export function RecentActivity({ importacoes, movimentacoes, tickets }: RecentAc
     fechado: 'text-gray-600 bg-gray-100'
   };
 
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'sucesso':
+        return 'Concluído';
+      case 'erro':
+        return 'Erro';
+      case 'processando':
+        return 'Em curso';
+      case 'pendente':
+        return 'Não iniciado';
+      default:
+        return status;
+    }
+  };
+
   const activities: ActivityItem[] = [
     ...importacoes.slice(0, 3).map(imp => ({
       id: imp.id,
       type: 'importacao' as const,
-      title: 'Importação de Arquivo',
-      description: imp.arquivo,
-      time: formatDate(imp.dataImportacao),
+      title: `Importação da carteira ${imp.arquivo}`,
+      description: imp.status === 'sucesso' && imp.dataImportacao ? `Concluída em ${formatDate(imp.dataImportacao)}` : '',
+      time: imp.dataImportacao || new Date().toISOString(),
       status: imp.status,
       icon: <Upload className="w-4 h-4" />
     })),
@@ -105,7 +120,7 @@ export function RecentActivity({ importacoes, movimentacoes, tickets }: RecentAc
               px-2 py-1 rounded-full text-xs font-medium flex-shrink-0
               ${statusColors[activity.status as keyof typeof statusColors] || 'text-gray-600 bg-gray-100'}
             `}>
-              {activity.status}
+              {getStatusText(activity.status)}
             </span>
           </div>
         ))}
