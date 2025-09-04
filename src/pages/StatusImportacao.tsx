@@ -20,7 +20,7 @@ export function StatusImportacao({ importacoes, onExecuteScript, loadingImportac
       setAutoExecuted(true);
       onExecuteScript();
     }
-  }, [onExecuteScript, loadingImportacoes, autoExecuted, importacoes.length]); // Dependências para controlar quando executar
+  }, [onExecuteScript, loadingImportacoes, autoExecuted, importacoes.length]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('pt-BR');
