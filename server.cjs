@@ -1,11 +1,7 @@
-import express from 'express';
-import cors from 'cors';
-import { exec } from 'child_process';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const express = require('express');
+const cors = require('cors');
+const { exec } = require('child_process');
+const path = require('path');
 
 const app = express();
 const PORT = 3001;
@@ -22,7 +18,7 @@ app.post('/api/execute-script', (req, res) => {
   const scriptPath = path.join(__dirname, 'src', 'import', 'EnvioT.py');
   console.log('Caminho do script:', scriptPath);
 
-  exec(`python "${scriptPath}"`, (error, stdout, stderr) => {
+  exec(`python "${scriptPath}"`, { encoding: 'utf8' }, (error, stdout, stderr) => {
     console.log('Execução concluída');
     console.log('Error:', error);
     console.log('Stdout length:', stdout.length);

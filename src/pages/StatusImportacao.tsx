@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Upload, FileText, CheckCircle, XCircle, Clock, AlertCircle, Search, Filter, RefreshCw } from 'lucide-react';
 import { StatusImportacao as ImportacaoType } from '../types';
 
@@ -11,16 +11,6 @@ interface StatusImportacaoProps {
 export function StatusImportacao({ importacoes, onExecuteScript, loadingImportacoes = false }: StatusImportacaoProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [autoExecuted, setAutoExecuted] = useState(false);
-
-  // Executar automaticamente o script quando o componente for montado (apenas uma vez)
-  useEffect(() => {
-    if (onExecuteScript && !loadingImportacoes && !autoExecuted && importacoes.length > 0) {
-      console.log('Executando atualização automática das importações...');
-      setAutoExecuted(true);
-      onExecuteScript();
-    }
-  }, [onExecuteScript, loadingImportacoes, autoExecuted, importacoes.length]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('pt-BR');
@@ -156,17 +146,6 @@ export function StatusImportacao({ importacoes, onExecuteScript, loadingImportac
 
       {/* Importações List */}
       <div className="space-y-4">
-        {loadingImportacoes && (
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-            <div className="flex items-center space-x-2">
-              <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />
-              <span className="text-blue-800 dark:text-blue-200 font-medium">
-                Atualizando status das importações automaticamente...
-              </span>
-            </div>
-          </div>
-        )}
-        
         {filteredImportacoes.map((importacao) => (
           <div key={importacao.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md dark:hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between">
@@ -183,14 +162,14 @@ export function StatusImportacao({ importacoes, onExecuteScript, loadingImportac
                   )}
                 </div>
               </div>
-              
+
               <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(importacao.status)}`}>
                 {getStatusText(importacao.status)}
               </span>
             </div>
           </div>
         ))}
-        
+
         {filteredImportacoes.length === 0 && (
           <div className="text-center py-12">
             <Upload className="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />

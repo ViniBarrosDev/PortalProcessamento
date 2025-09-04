@@ -22,32 +22,6 @@ const mockCarteiras: Carteira[] = [
   { id: '16', nome: 'Carteira Use', cor: '#14532D', totalRegistros: 2670, status: 'ativa' },
 ];
 
-const carteiraScripts = [
-  'Amigavel',
-  'AtivosG1',
-  'AtivosG2',
-  'Avenida',
-  'BancoMaster',
-  'Banestes',
-  'Cruzeiro',
-  'DivZero',
-  'Recovery',
-  'Tribanco',
-  'TribancoPF',
-  'Use'
-];
-
-const mockImportacoes: StatusImportacao[] = carteiraScripts.map((script, index) => ({
-  id: (index + 1).toString(),
-  carteiraId: (index + 1).toString(),
-  arquivo: script,
-  dataImportacao: index % 2 === 0 ? '2025-09-02T10:30:00' : '',
-  status: index % 4 === 0 ? 'sucesso' : index % 4 === 1 ? 'processando' : index % 4 === 2 ? 'pendente' : 'erro',
-  totalLinhas: 0,
-  linhasProcessadas: 0,
-  erros: []
-}));
-
 const mockMovimentacoes: MovimentacaoBase[] = [
   {
     id: '1',
@@ -76,6 +50,22 @@ const mockMovimentacoes: MovimentacaoBase[] = [
     usuario: 'Pedro Costa',
     detalhes: 'Remoção de registros duplicados'
   }
+];
+
+// Dados iniciais das importações (baseados no status real do script Python)
+const mockImportacoes: StatusImportacao[] = [
+  { id: '1', carteiraId: '1', arquivo: 'Amigavel', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '2', carteiraId: '2', arquivo: 'AtivosG1', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '3', carteiraId: '3', arquivo: 'AtivosG2', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '4', carteiraId: '4', arquivo: 'Avenida', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '5', carteiraId: '5', arquivo: 'BancoMaster', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '6', carteiraId: '6', arquivo: 'Banestes', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '7', carteiraId: '7', arquivo: 'Cruzeiro', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '8', carteiraId: '8', arquivo: 'DivZero', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '9', carteiraId: '9', arquivo: 'Recovery', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '10', carteiraId: '10', arquivo: 'Tribanco', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '11', carteiraId: '11', arquivo: 'TribancoPF', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] },
+  { id: '12', carteiraId: '12', arquivo: 'Use', dataImportacao: new Date().toISOString(), status: 'pendente', totalLinhas: 0, linhasProcessadas: 0, erros: [] }
 ];
 
 export function useDashboardData() {
@@ -248,38 +238,31 @@ export function useDashboardData() {
     try {
       setLoadingImportacoes(true);
 
-      // Simulação baseada no output real do script
-      const mockOutput = `RESUMO DAS IMPORTACOES:
+      // Fazendo requisição real para a API que executa o script Python
+      const response = await fetch('http://localhost:3001/api/execute-script', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
 
-Amigavel -> Importação concluída.
-Ativosg1 -> Importação em curso. Arquivos .txt encontrados:
-- Block20250904_G1.txt
-- Cadas20250904_G1.txt
-- Inadi20250904_G1.txt
-- Oper20250904_G1.txt
-- Telef20250904_G1.txt
-Ativosg2 -> Importação em curso. Arquivos .txt encontrados:
-- Block20250904_G2.txt
-- Cadas20250904_G2.txt
-- Inadi20250904_G2.txt
-- Oper20250904_G2.txt
-- Telef20250904_G2.txt
-Avenida -> Importação concluída.
-Bancomaster -> Importação concluída.
-Banestes -> Pasta não encontrada: \\\\10.20.8.30\\c$\\ARQUIVOS_BANESTES\\849\\04092025
-Cruzeiro -> Importação em curso: Importando arquivo referente a Carga
-Divzero -> Importação concluída
-Recovery -> Importação concluída.
-Tribanco -> Importação concluída
-Tribancopf -> Importação concluída.
-Use -> Importação Concluída.`;
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
-      // Parsear o resultado e atualizar as importações
-      const updatedImportacoes = parseScriptResult(mockOutput);
-      setImportacoes(updatedImportacoes);
+      const data = await response.json();
+
+      // Parsear o resultado real do script Python
+      const updatedImportacoes = parseScriptResult(data.output);
+      if (updatedImportacoes.length > 0) {
+        setImportacoes(updatedImportacoes);
+      } else {
+        // Se não conseguiu parsear, manter dados atuais
+        console.warn('Não foi possível parsear o output do script, mantendo dados atuais');
+      }
 
     } catch (error) {
-      console.error('Erro ao executar script de importação:', error);
+      console.error('Erro ao executar script:', error);
       // Em caso de erro, manter os dados atuais
     } finally {
       setLoadingImportacoes(false);
@@ -289,47 +272,112 @@ Use -> Importação Concluída.`;
   const parseScriptResult = (output: string): StatusImportacao[] => {
     const lines = output.split('\n');
     const results: StatusImportacao[] = [];
+    const carteiraMap = new Map<string, { nome: string; status: string; linhaCompleta: string }>();
 
-    lines.forEach((line) => {
-      // Procurar por linhas no formato "Nome -> Status"
-      const match = line.match(/^(.+?) -> (.+)$/);
+    lines.forEach((line, index) => {
+      // Limpar caracteres especiais e normalizar o texto
+      const cleanLine = line
+        .replace(/[^\x20-\x7E\n]/g, '') // Remove caracteres não-ASCII
+        .replace(/\s+/g, ' ') // Normaliza espaços múltiplos
+        .trim();
+
+      // Procurar por linhas no formato "Nome -> Status" com regex mais flexível
+      const match = cleanLine.match(/^(.+?)\s*->\s*(.+)$/);
       if (match) {
         const [, nome, statusText] = match;
-        const nomeLower = nome.toLowerCase();
+        const nomeLimpo = nome.trim();
+        const statusLimpo = statusText.trim();
 
-        // Mapear status baseado no texto
-        let status: 'sucesso' | 'erro' | 'processando' | 'pendente' = 'pendente';
-        if (statusText.includes('concluída') || statusText.includes('Concluída')) {
-          status = 'sucesso';
-        } else if (statusText.includes('Pasta não encontrada') ||
-          statusText.includes('não foi encontrada') ||
-          statusText.includes('[ERRO]') ||
-          statusText.includes('erro')) {
-          status = 'erro';
-        } else if (statusText.includes('em curso') ||
-          statusText.includes('Importando') ||
-          statusText.includes('Arquivos .txt encontrados') ||
-          statusText.includes('Importação não encontrada')) {
-          status = 'processando';
-        }
+        carteiraMap.set(nomeLimpo, {
+          nome: nomeLimpo,
+          status: statusLimpo,
+          linhaCompleta: cleanLine.trim()
+        });
+      } else if (cleanLine.length > 0) {
+        // Se não é uma linha vazia e não tem match, pode ser continuação da carteira anterior
+        // Mas só combine se não for uma linha de erro ou traceback
+        if (!cleanLine.toLowerCase().includes('erro') &&
+          !cleanLine.toLowerCase().includes('traceback') &&
+          !cleanLine.toLowerCase().includes('filenotfounderror') &&
+          !cleanLine.toLowerCase().includes('winerror')) {
 
-        // Encontrar a importação correspondente
-        const existingImportacao = mockImportacoes.find(imp =>
-          imp.arquivo.toLowerCase() === nomeLower
-        );
-
-        if (existingImportacao) {
-          results.push({
-            ...existingImportacao,
-            status,
-            dataImportacao: status === 'sucesso' ? new Date().toISOString() : existingImportacao.dataImportacao
+          const previousLines = lines.slice(0, index).reverse();
+          const lastCarteiraMatch = previousLines.find(prevLine => {
+            const prevClean = prevLine.replace(/[^\x20-\x7E\n]/g, '').replace(/\s+/g, ' ').trim();
+            return prevClean.match(/^(.+?)\s*->\s*(.+)$/);
           });
+
+          if (lastCarteiraMatch) {
+            const prevClean = lastCarteiraMatch.replace(/[^\x20-\x7E\n]/g, '').replace(/\s+/g, ' ').trim();
+            const prevMatch = prevClean.match(/^(.+?)\s*->\s*(.+)$/);
+            if (prevMatch) {
+              const [, nome] = prevMatch;
+              const nomeLimpo = nome.trim();
+
+              if (carteiraMap.has(nomeLimpo)) {
+                const existing = carteiraMap.get(nomeLimpo)!;
+                // Só combine se a linha anterior não terminar com ponto (status completo)
+                if (!existing.linhaCompleta.trim().endsWith('.')) {
+                  carteiraMap.set(nomeLimpo, {
+                    nome: nomeLimpo,
+                    status: existing.status + ' ' + cleanLine,
+                    linhaCompleta: existing.linhaCompleta + ' ' + cleanLine
+                  });
+                }
+              }
+            }
+          }
         }
       }
     });
 
-    // Se não encontrou nenhuma, retornar as originais
-    return results.length > 0 ? results : mockImportacoes;
+    // Processar cada carteira encontrada
+    carteiraMap.forEach((carteira, nome) => {
+      // Mapear status baseado no texto completo
+      let status: 'sucesso' | 'erro' | 'processando' | 'pendente' = 'pendente';
+
+      const textoCompleto = carteira.linhaCompleta.toLowerCase();
+
+      // Verificar condições específicas na ordem de prioridade
+      if (textoCompleto.includes('importacao conclu') || textoCompleto.includes('conclu')) {
+        status = 'sucesso';
+      } else if (textoCompleto.includes('o sistema nao pode encontrar o caminho especificado')) {
+        status = 'erro'; // Importação não foi iniciada
+      } else if (textoCompleto.includes('em curso')) {
+        status = 'processando'; // Importação em progresso
+      } else if (textoCompleto.includes('nao encontrada')) {
+        status = 'erro'; // Não encontrou arquivos/pasta
+      } else if (textoCompleto.includes('erro') ||
+        textoCompleto.includes('error') ||
+        textoCompleto.includes('filenotfounderror') ||
+        textoCompleto.includes('winerror')) {
+        status = 'erro';
+      } else if (textoCompleto.includes('processando') ||
+        textoCompleto.includes('importando') ||
+        textoCompleto.includes('arquivos .txt encontrados')) {
+        status = 'processando';
+      }
+
+      // Criar nova importação baseada no nome
+      results.push({
+        id: (results.length + 1).toString(),
+        carteiraId: (results.length + 1).toString(),
+        arquivo: nome,
+        dataImportacao: status === 'sucesso' ? new Date().toISOString() : '',
+        status,
+        totalLinhas: 0,
+        linhasProcessadas: 0,
+        erros: []
+      });
+    });
+
+    // Se não encontrou nenhuma, retornar dados mock como fallback
+    if (results.length === 0) {
+      console.warn('Nenhuma importação encontrada no output, usando dados mock');
+      return mockImportacoes;
+    }
+
+    return results;
   };
 
   const metrics: DashboardMetrics = {
