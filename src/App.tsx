@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
 import { Home } from './pages/Home';
@@ -21,12 +21,14 @@ function App() {
     selectedCarteira,
     setSelectedCarteira,
     loadingTickets,
+    loadingImportacoes,
     searchTickets,
     filterTicketsByStatus,
     filterTicketsByPrioridade,
     filterTicketsByCategoria,
     updateTicketStatus,
-    refreshTickets
+    refreshTickets,
+    executeImportScript
   } = useDashboardData();
 
   const pageConfig = {
@@ -67,7 +69,8 @@ function App() {
         return (
           <StatusImportacao
             importacoes={importacoes}
-            carteiras={carteiras}
+            onExecuteScript={executeImportScript}
+            loadingImportacoes={loadingImportacoes}
           />
         );
       case 'movimentacao':

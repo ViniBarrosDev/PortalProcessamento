@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-Este projeto foi transformado de um sistema de monitoramento de insucesso de discador para uma plataforma de consulta de status de solicitações da plataforma **Virtua**. O portal agora permite acompanhar tickets de diferentes carteiras de forma centralizada e eficiente.
+Este projeto foi transformado de um sistema de monitoramento de insucesso de discador para uma plataforma completa de consulta de status de solicitações da plataforma **Virtua** e monitoramento de **importações de carteiras**. O portal agora permite acompanhar tickets e o status de importações de forma centralizada e eficiente.
 
 ## Funcionalidades Principais
 
@@ -24,12 +24,25 @@ Este projeto foi transformado de um sistema de monitoramento de insucesso de dis
 - **Status de carteiras** (ativa, inativa, manutenção)
 - **Filtros por carteira** para visualização específica
 
+### 📥 Monitoramento de Importações
+- **Status em tempo real** das importações de carteiras
+- **Execução automática** do script de verificação
+- **Nomes das carteiras** baseados nos arquivos de script
+- **Estados possíveis**: Concluído, Em curso, Não iniciado, Erro
+- **Horário de conclusão** para importações finalizadas
+
 ## Estrutura do Sistema
 
 ### Tipos de Tickets
 - **Status**: Aberto, Em Andamento, Aguardando Cliente, Resolvido, Fechado
 - **Prioridade**: Baixa, Média, Alta, Crítica
 - **Categoria**: Suporte, Bug, Melhoria, Dúvida, Outros
+
+### Status de Importações
+- **Concluído**: Importação finalizada com sucesso
+- **Em curso**: Importação em andamento
+- **Não iniciado**: Importação pendente
+- **Erro**: Falha na importação
 
 ### Campos dos Tickets
 - Número do ticket (formato: VIR-YYYY-XXX)
@@ -80,6 +93,59 @@ Este projeto foi transformado de um sistema de monitoramento de insucesso de dis
 - **Seletor de Carteira**: Filtre dados por carteira específica
 - **Atividade Recente**: Acompanhe as últimas ações do sistema
 
+### 5. Monitoramento de Importações
+- **Página Status Importação**: Acesse via menu lateral
+- **Botão "Executar Verificação"**: Clique para executar o script e atualizar status
+- **Status em Tempo Real**: Visualize o estado atual de cada carteira
+- **Horário de Conclusão**: Para importações finalizadas
+
+## Sistema de Importações
+
+### Funcionamento
+O sistema de importações utiliza o script `EnvioT.py` localizado em `src/import/` que:
+1. Executa todos os scripts Python na pasta `src/import/scripts/`
+2. Coleta o status de cada importação
+3. Retorna um relatório formatado
+
+### Formato do Relatório
+```
+📋 Resumo das importações:
+
+NomeCarteira → Status da importação
+NomeCarteira → Status da importação
+...
+```
+
+### Status Possíveis
+- **Importação concluída**: Status "Concluído"
+- **Importação em curso**: Status "Em curso"
+- **ERRO**: Status "Erro"
+- **Outros**: Status "Não iniciado"
+
+### Execução Manual do Script
+Para testar o script Python diretamente:
+```bash
+python src/import/EnvioT.py
+```
+
+### Resolução do Erro de Codificação
+O script foi corrigido para funcionar no Windows removendo emojis e usando codificação UTF-8 compatível.
+
+### Formato de Saída Corrigido
+```
+RESUMO DAS IMPORTACOES:
+
+NomeCarteira -> Status da importação
+NomeCarteira -> Status da importação
+...
+```
+
+### Status Mapeados
+- **"Importação concluída"** → Status "Concluído"
+- **"Importação em curso"** → Status "Em curso"  
+- **"[ERRO]"** → Status "Erro"
+- **Outros** → Status "Não iniciado"
+
 ## Configuração e Desenvolvimento
 
 ### Instalação
@@ -89,6 +155,10 @@ npm install
 
 ### Execução em Desenvolvimento
 ```bash
+# Terminal 1: Servidor backend para execução de scripts
+npm run server
+
+# Terminal 2: Frontend
 npm run dev
 ```
 
@@ -97,7 +167,15 @@ npm run dev
 npm run build
 ```
 
-### Estrutura de Arquivos
+### Servidor Backend
+O sistema inclui um servidor Express simples (`server.js`) que:
+- Executa o script Python `EnvioT.py`
+- Fornece API REST para o frontend
+- Roda na porta 3001
+
+Para usar o botão "Executar Verificação" no frontend, mantenha o servidor backend rodando.
+
+## Estrutura de Arquivos
 ```
 src/
 ├── components/          # Componentes reutilizáveis

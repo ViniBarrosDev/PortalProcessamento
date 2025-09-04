@@ -186,7 +186,7 @@ export class VirtuaService {
         await delay(300);
         const ticket = mockVirtuaTickets.find(t => t.id === ticketId);
         if (ticket) {
-            ticket.status = newStatus as any;
+            ticket.status = newStatus as TicketVirtua['status'];
             ticket.dataAtualizacao = new Date().toISOString();
             return { ...ticket };
         }

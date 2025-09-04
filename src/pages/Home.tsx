@@ -1,5 +1,4 @@
-import React from 'react';
-import { Upload, RefreshCw, Ticket, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
+import { Upload, RefreshCw, Ticket, CheckCircle } from 'lucide-react';
 import { MetricCard } from '../components/Dashboard/MetricCard';
 import { CarteiraSelector } from '../components/Dashboard/CarteiraSelector';
 import { RecentActivity } from '../components/Dashboard/RecentActivity';
@@ -35,8 +34,8 @@ export function Home({
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <MetricCard
-          title="Total de Importações"
-          value={metrics.totalImportacoes}
+          title="Total de Carteiras"
+          value={carteiras.length}
           change="+12% desde ontem"
           changeType="positive"
           icon={Upload}
@@ -47,7 +46,7 @@ export function Home({
         <MetricCard
           title="Taxa de Sucesso"
           value={`${sucessRate}%`}
-          change={metrics.importacoesErro > 0 ? `${metrics.importacoesErro} erros` : 'Sem erros'}
+          change={metrics.importacoesErro > 0 ? `${metrics.importacoesErro} carteiras com erro` : 'Sem erros'}
           changeType={metrics.importacoesErro > 0 ? 'negative' : 'positive'}
           icon={CheckCircle}
           color="#059669"

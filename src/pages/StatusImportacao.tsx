@@ -1,23 +1,26 @@
-import React, { useState } from 'react';
-import { Upload, FileText, CheckCircle, XCircle, Clock, AlertCircle, Search, Filter } from 'lucide-react';
-import { StatusImportacao as ImportacaoType, Carteira } from '../types';
+import { useState, useEffect } from 'react';
+import { Upload, FileText, CheckCircle, XCircle, Clock, AlertCircle, Search, Filter, RefreshCw } from 'lucide-react';
+import { StatusImportacao as ImportacaoType } from '../types';
 
 interface StatusImportacaoProps {
   importacoes: ImportacaoType[];
-  carteiras: Carteira[];
+  onExecuteScript?: () => void;
+  loadingImportacoes?: boolean;
 }
 
-export function StatusImportacao({ importacoes, carteiras }: StatusImportacaoProps) {
+export function StatusImportacao({ importacoes, onExecuteScript, loadingImportacoes = false }: StatusImportacaoProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [autoExecuted, setAutoExecuted] = useState(false);
 
-  const getCarteiraName = (carteiraId: string) => {
-    return carteiras.find(c => c.id === carteiraId)?.nome || 'Carteira não encontrada';
-  };
-
-  const getCarteiraColor = (carteiraId: string) => {
-    return carteiras.find(c => c.id === carteiraId)?.cor || '#6B7280';
-  };
+  // Executar automaticamente o script quando o componente for montado (apenas uma vez)
+  useEffect(() => {
+    if (onExecuteScript && !loadingImportacoes && !autoExecuted && importacoes.length > 0) {
+      console.log('Executando atualização automática das importações...');
+      setAutoExecuted(true);
+      onExecuteScript();
+    }
+  }, [onExecuteScript, loadingImportacoes, autoExecuted, importacoes.length]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('pt-BR');
@@ -53,9 +56,23 @@ export function StatusImportacao({ importacoes, carteiras }: StatusImportacaoPro
     }
   };
 
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'sucesso':
+        return 'Concluído';
+      case 'erro':
+        return 'Verificar';
+      case 'processando':
+        return 'Em curso';
+      case 'pendente':
+        return 'Não iniciado';
+      default:
+        return status;
+    }
+  };
+
   const filteredImportacoes = importacoes.filter(imp => {
-    const matchesSearch = imp.arquivo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         getCarteiraName(imp.carteiraId).toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = imp.arquivo.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || imp.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -66,6 +83,14 @@ export function StatusImportacao({ importacoes, carteiras }: StatusImportacaoPro
     erro: importacoes.filter(i => i.status === 'erro').length,
     processando: importacoes.filter(i => i.status === 'processando').length,
     pendente: importacoes.filter(i => i.status === 'pendente').length
+  };
+
+  const statusLabels = {
+    all: 'Total',
+    sucesso: 'Concluído',
+    erro: 'Erro',
+    processando: 'Em curso',
+    pendente: 'Não iniciado'
   };
 
   return (
@@ -83,7 +108,7 @@ export function StatusImportacao({ importacoes, carteiras }: StatusImportacaoPro
           >
             <div className="text-center">
               <p className="text-2xl font-bold text-gray-800 dark:text-white">{count}</p>
-              <p className="text-sm text-gray-600 dark:text-gray-400 capitalize">{status === 'all' ? 'Total' : status}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400 capitalize">{statusLabels[status as keyof typeof statusLabels]}</p>
             </div>
           </div>
         ))}
@@ -91,92 +116,76 @@ export function StatusImportacao({ importacoes, carteiras }: StatusImportacaoPro
 
       {/* Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400 dark:text-gray-500" />
-            <input
-              type="text"
-              placeholder="Buscar por arquivo ou carteira..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
-            />
+        <div className="flex flex-col sm:flex-row gap-4 items-center">
+          <div className="flex-1 flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400 dark:text-gray-500" />
+              <input
+                type="text"
+                placeholder="Buscar por carteira..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
+              />
+            </div>
+            <div className="relative">
+              <Filter className="absolute left-3 top-3 w-4 h-4 text-gray-400 dark:text-gray-500" />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="pl-10 pr-8 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
+              >
+                <option value="all">Todos os Status</option>
+                <option value="sucesso">Concluído</option>
+                <option value="erro">Erro</option>
+                <option value="processando">Em curso</option>
+                <option value="pendente">Não iniciado</option>
+              </select>
+            </div>
           </div>
-          <div className="relative">
-            <Filter className="absolute left-3 top-3 w-4 h-4 text-gray-400 dark:text-gray-500" />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="pl-10 pr-8 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
-            >
-              <option value="all">Todos os Status</option>
-              <option value="sucesso">Sucesso</option>
-              <option value="erro">Erro</option>
-              <option value="processando">Processando</option>
-              <option value="pendente">Pendente</option>
-            </select>
-          </div>
+          <button
+            onClick={onExecuteScript}
+            disabled={loadingImportacoes}
+            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors duration-200"
+          >
+            <RefreshCw className={`w-4 h-4 ${loadingImportacoes ? 'animate-spin' : ''}`} />
+            <span>{loadingImportacoes ? 'Executando...' : 'Executar Verificação'}</span>
+          </button>
         </div>
       </div>
 
       {/* Importações List */}
       <div className="space-y-4">
+        {loadingImportacoes && (
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+            <div className="flex items-center space-x-2">
+              <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />
+              <span className="text-blue-800 dark:text-blue-200 font-medium">
+                Atualizando status das importações automaticamente...
+              </span>
+            </div>
+          </div>
+        )}
+        
         {filteredImportacoes.map((importacao) => (
           <div key={importacao.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md dark:hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div className="flex items-start space-x-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {getStatusIcon(importacao.status)}
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-center space-x-3 mb-2">
-                    <h3 className="text-lg font-medium text-gray-800 dark:text-white">{importacao.arquivo}</h3>
-                    <span 
-                      className="px-2 py-1 rounded-full text-xs font-medium"
-                      style={{ 
-                        backgroundColor: `${getCarteiraColor(importacao.carteiraId)}20`,
-                        color: getCarteiraColor(importacao.carteiraId)
-                      }}
-                    >
-                      {getCarteiraName(importacao.carteiraId)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                    Importado em {formatDate(importacao.dataImportacao)}
-                  </p>
-                  
-                  {/* Progress Bar */}
-                  <div className="mb-3">
-                    <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-1">
-                      <span>Progresso</span>
-                      <span>{importacao.linhasProcessadas} de {importacao.totalLinhas}</span>
-                    </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                      <div 
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                        style={{ 
-                          width: `${(importacao.linhasProcessadas / importacao.totalLinhas) * 100}%` 
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* Errors */}
-                  {importacao.erros.length > 0 && (
-                    <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3">
-                      <p className="text-sm font-medium text-red-800 dark:text-red-400 mb-2">Erros encontrados:</p>
-                      <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
-                        {importacao.erros.map((erro, index) => (
-                          <li key={index}>• {erro}</li>
-                        ))}
-                      </ul>
-                    </div>
+                  <h3 className="text-lg font-medium text-gray-800 dark:text-white">{importacao.arquivo}</h3>
+                  {importacao.status === 'sucesso' && importacao.dataImportacao && (
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Atualizado em {formatDate(importacao.dataImportacao)}
+                    </p>
                   )}
                 </div>
               </div>
               
               <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(importacao.status)}`}>
-                {importacao.status.charAt(0).toUpperCase() + importacao.status.slice(1)}
+                {getStatusText(importacao.status)}
               </span>
             </div>
           </div>
